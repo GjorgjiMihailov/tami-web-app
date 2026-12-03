@@ -54,8 +54,8 @@ class MpinTxtParserTest extends TestCase
     /** Колоните 40–42: денот на вработување важи само со 1, на престанок само со 2. */
     public function test_reads_the_hire_and_termination_day_by_the_marker(): void
     {
-        $hired = str_replace(';;;;;1;26100.00;26100.00;300000000000000;', ';05;;1;1;26100.00;26100.00;300000000000000;', self::sample());
-        $ended = str_replace(';;;;;1;26100.00;26100.00;300000000000000;', ';;20;2;1;26100.00;26100.00;300000000000000;', self::sample());
+        $hired = str_replace(';;;;;1;26100.00;26100.00;300000000000000;', ';;05;;1;1;26100.00;26100.00;300000000000000;', self::sample());
+        $ended = str_replace(';;;;;1;26100.00;26100.00;300000000000000;', ';;;20;2;1;26100.00;26100.00;300000000000000;', self::sample());
 
         $this->assertSame(5, MpinTxtParser::parse($hired)->rows[0]->hiredDay);
         $this->assertSame(20, MpinTxtParser::parse($ended)->rows[0]->terminatedDay);
