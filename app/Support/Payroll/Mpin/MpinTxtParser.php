@@ -43,14 +43,24 @@ final class MpinTxtParser
             "Обврзник {$obvrznikCode} не е поддржан (само 110 и 111)."
         );
 
+        // Прво ова: работната верзија на стариот софтвер нема „***“, а без
+        // него и пресечена датотека би поминала со дел од работниците.
+        if (! collect($lines)->contains(fn (string $line) => str_starts_with($line, '***'))) {
+            throw new InvalidArgumentException(
+                'Датотеката нема завршен дел (***): работна верзија е или е нецелосна. '.
+                'Прикачете ја завршната, онаа што има и пар .crp (често со „_1“ на крајот од името).'
+            );
+        }
+
         $rows = [];
-        $closed = false;
 
         foreach (array_slice($lines, 3) as $index => $line) {
             if (str_starts_with($line, '***')) {
-                $closed = true;
-
                 break;
+            }
+
+            if (trim($line) === '') {
+                continue;
             }
 
             $columns = explode(';', $line);
@@ -64,8 +74,7 @@ final class MpinTxtParser
             $rows[] = self::row($columns);
         }
 
-        // Без „***" датотеката е пресечена и некои работници може да фалат.
-        if (! $closed || $rows === []) {
+        if ($rows === []) {
             throw self::unreadable();
         }
 

@@ -260,4 +260,14 @@ class MpinTxtImporterTest extends TestCase
         $this->assertNull($this->importer->tamiNet('', $file, $this->company));
         $this->assertNull($this->importer->tamiNet('abc', $file, $this->company));
     }
+
+    /** Стариот 7-битен запис: „[“ стои за Š, „^“ за Č и така натаму. */
+    public function test_a_name_in_the_old_encoding_is_flagged(): void
+    {
+        $note = 'Името содржи знаци од стар запис (пр. [ ] ^) — поправете го на картичката по увозот';
+
+        $this->assertContains($note, $this->importer->preview($this->file([3 => 'PETROV[KI']), $this->company)[0]['notes']);
+        $this->assertContains($note, $this->importer->preview($this->file([4 => '~EDO']), $this->company)[0]['notes']);
+        $this->assertNotContains($note, $this->importer->preview($this->file(), $this->company)[0]['notes']);
+    }
 }

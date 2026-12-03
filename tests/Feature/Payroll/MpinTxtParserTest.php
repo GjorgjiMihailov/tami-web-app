@@ -87,4 +87,26 @@ class MpinTxtParserTest extends TestCase
 
         MpinTxtParser::parse($bytes);
     }
+
+    /** Работната верзија на стариот софтвер: без „***“ и со празен ред на крајот. */
+    public function test_a_working_version_is_named_as_such(): void
+    {
+        $sample = self::sample();
+        $draft = substr($sample, 0, strpos($sample, '***'))."
+";
+
+        $this->expectExceptionMessage('работна верзија');
+
+        MpinTxtParser::parse($draft);
+    }
+
+    public function test_empty_lines_among_the_workers_are_skipped(): void
+    {
+        $file = MpinTxtParser::parse(str_replace("
+***", "
+
+***", self::sample()));
+
+        $this->assertCount(2, $file->rows);
+    }
 }
