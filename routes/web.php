@@ -61,6 +61,7 @@ use App\Livewire\DocumentIndex;
 use App\Livewire\Efaktura\IncomingCheckAll;
 use App\Livewire\Efaktura\PendingSendList;
 use App\Livewire\EmployeeForm;
+use App\Livewire\EmployeeImport;
 use App\Livewire\EmployeeIndex;
 use App\Livewire\FirstClient;
 use App\Livewire\Inventory\ItemBulkImport;
@@ -401,6 +402,7 @@ Route::domain(PortalApp::PLATA->domain())->middleware(EnsureAppAccess::class.':p
     Route::middleware(['auth', EnsureLegalEntity::class, EnsureCompanyModule::class.':payroll'])->prefix('companies/{company}')->name('employees.')->group(function () {
         Route::get('/employees', [EmployeeIndex::class, '__invoke'])->name('index');
         Route::get('/employees/create', [EmployeeForm::class, '__invoke'])->name('create');
+        Route::get('/employees/import', [EmployeeImport::class, '__invoke'])->name('import');
         Route::get('/employees/{employee}/edit', [EmployeeForm::class, '__invoke'])->name('edit');
     });
 

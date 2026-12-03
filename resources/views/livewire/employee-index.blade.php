@@ -2,9 +2,16 @@
     <div class="flex items-center justify-between mb-4">
         <h1 class="text-2xl font-bold text-gray-800">Вработени — {{ $company->name }}</h1>
         @can('create', \App\Models\Employee::class)
-            <a href="{{ route('employees.create', $company) }}" class="text-brand hover:underline text-sm">Нов вработен</a>
+            <div class="flex items-center gap-4">
+                <a href="{{ route('employees.import', $company) }}" class="text-brand hover:underline text-sm">Увези од МПИН .txt</a>
+                <a href="{{ route('employees.create', $company) }}" class="text-brand hover:underline text-sm">Нов вработен</a>
+            </div>
         @endcan
     </div>
+
+    @if (session('status'))
+        <p class="text-sm text-green-700 mb-3">{{ session('status') }}</p>
+    @endif
 
     <label class="flex items-center gap-2 mb-4 text-sm text-gray-600">
         <input type="checkbox" wire:model.live="showTerminated" class="rounded border-gray-300">
