@@ -13,7 +13,7 @@ class PpfPayment extends Model
     use HasFactory;
 
     protected $fillable = [
-        'company_id', 'ppf_calculation_id', 'ppf_payee_id', 'type_income_code', 'subtype_income_code', 'gross_income', 'payment_date',
+        'company_id', 'ppf_calculation_id', 'ppf_payee_id', 'type_income_code', 'subtype_income_code', 'gross_income', 'deduction_percent', 'payment_date',
         'payment_type_code', 'advance', 'vat_amount', 'gross_free', 'decision_number', 'decision_date', 'comment',
         'created_by',
     ];
@@ -26,6 +26,7 @@ class PpfPayment extends Model
             'payment_date' => 'date',
             'decision_date' => 'date',
             'gross_income' => 'integer',
+            'deduction_percent' => 'float',
             'advance' => 'integer',
             'vat_amount' => 'integer',
             'gross_free' => 'integer',

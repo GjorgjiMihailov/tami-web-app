@@ -10,6 +10,7 @@ use App\Models\PpfPayment;
 use App\Rules\ValidEmbg;
 use App\Support\Bank\AccountNumber;
 use App\Support\Ppf\PpfCodes;
+use App\Support\Ppf\PpfTax;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -55,6 +56,14 @@ class PpfPaymentForm extends Component
 
     public string $gross = '';
 
+    public string $net = '';
+
+    /** Процент признати трошоци; празно значи нема одбиток. */
+    public string $deductionPercent = '';
+
+    /** Кој износ го впишал корисникот — тој останува кога ќе се смени процентот. */
+    public string $basisTyped = 'gross';
+
     public string $paymentTypeCode = '00001';
 
     public string $advance = '';
@@ -92,6 +101,10 @@ class PpfPaymentForm extends Component
             $this->typeCode = $payment->type_income_code;
             $this->subtypeCode = (string) $payment->subtype_income_code;
             $this->gross = (string) $payment->gross_income;
+            $this->deductionPercent = $payment->deduction_percent === null
+                ? ''
+                : str_replace('.', ',', (string) $payment->deduction_percent);
+            $this->fillNet();
             $this->paymentTypeCode = $payment->payment_type_code;
             $this->advance = (string) ($payment->advance ?? '');
             $this->vatAmount = (string) ($payment->vat_amount ?? '');
@@ -108,6 +121,62 @@ class PpfPaymentForm extends Component
 
         $this->calculation = $calculation;
         $this->paymentDate = $calculation->period_date->toDateString();
+    }
+
+    public function updatedGross(): void
+    {
+        $this->basisTyped = 'gross';
+        $this->fillNet();
+    }
+
+    public function updatedNet(): void
+    {
+        $this->basisTyped = 'net';
+        $this->fillGross();
+    }
+
+    public function updatedDeductionPercent(): void
+    {
+        $this->basisTyped === 'net' ? $this->fillGross() : $this->fillNet();
+    }
+
+    private function fillNet(): void
+    {
+        $breakdown = $this->breakdown();
+        $this->net = $breakdown === null ? '' : (string) $breakdown['net'];
+    }
+
+    private function fillGross(): void
+    {
+        $net = $this->wholeAmount($this->net);
+        $percent = $this->percent();
+        $this->gross = $net === null || $percent === null ? '' : (string) PpfTax::grossFromNet($net, $percent);
+    }
+
+    /** @return array{deductions: int, tax: int, net: int}|null null кога брутото или процентот не се читливи */
+    private function breakdown(): ?array
+    {
+        $gross = $this->wholeAmount($this->gross);
+        $percent = $this->percent();
+
+        return $gross === null || $percent === null ? null : PpfTax::fromGross($gross, $percent);
+    }
+
+    private function wholeAmount(string $value): ?int
+    {
+        return ctype_digit($value) && strlen($value) <= 12 && (int) $value > 0 ? (int) $value : null;
+    }
+
+    /** Празно е 0; прима запирка или точка; null за нешто надвор од 0–100. */
+    private function percent(): ?float
+    {
+        $value = str_replace(',', '.', trim($this->deductionPercent));
+
+        if ($value === '') {
+            return 0.0;
+        }
+
+        return preg_match('/^\d{1,3}(\.\d{1,2})?$/', $value) && (float) $value <= 100 ? (float) $value : null;
     }
 
     /** Избран постоен примател: податоците се префрлаат (може да се поправат). */
@@ -154,10 +223,11 @@ class PpfPaymentForm extends Component
     {
         $this->persist();
 
-        foreach (['payeeId', 'name', 'surname', 'embg', 'municipalityCode', 'bankAccount', 'gross', 'advance', 'vatAmount', 'grossFree', 'decisionNumber', 'decisionDate', 'comment'] as $field) {
+        foreach (['payeeId', 'name', 'surname', 'embg', 'municipalityCode', 'bankAccount', 'gross', 'net', 'deductionPercent', 'advance', 'vatAmount', 'grossFree', 'decisionNumber', 'decisionDate', 'comment'] as $field) {
             $this->$field = '';
         }
 
+        $this->basisTyped = 'gross';
         $this->resetValidation();
         $this->savedNotice = 'Исплатата е зачувана — внесете следна на истата пресметка.';
     }
@@ -195,6 +265,11 @@ class PpfPaymentForm extends Component
                 },
             ],
             'gross' => ['required', 'integer', 'min:1', 'max:999999999999'],
+            'deductionPercent' => [function (string $attribute, mixed $value, \Closure $fail) {
+                if ($this->percent() === null) {
+                    $fail('Одбитокот е процент од 0 до 100.');
+                }
+            }],
             'paymentTypeCode' => ['required', Rule::in(array_column(PpfCodes::paymentTypes(), 'code'))],
             'advance' => 'nullable|integer|min:0',
             'vatAmount' => 'nullable|integer|min:0',
@@ -229,6 +304,7 @@ class PpfPaymentForm extends Component
                 'type_income_code' => $validated['typeCode'],
                 'subtype_income_code' => $validated['subtypeCode'] ?: null,
                 'gross_income' => (int) $validated['gross'],
+                'deduction_percent' => trim($this->deductionPercent) === '' ? null : $this->percent(),
                 'payment_date' => $validated['paymentDate'],
                 'payment_type_code' => $validated['paymentTypeCode'],
                 'advance' => $this->integerOrNull($validated['advance'] ?? null),
@@ -274,6 +350,7 @@ class PpfPaymentForm extends Component
         $date = $this->parsedDate();
 
         return view('livewire.payroll.ppf-payment-form', [
+            'breakdown' => $this->breakdown(),
             'payees' => PpfPayee::where('company_id', $this->company->id)->orderBy('name')->orderBy('surname')->get(),
             'municipalities' => $this->municipalities(),
             'types' => PpfCodes::typesFor($date),

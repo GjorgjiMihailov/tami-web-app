@@ -87,11 +87,6 @@
                     @error('subtypeCode') <span class="text-red-600 text-sm">{{ $message }}</span> @enderror
                 </div>
                 <div>
-                    <x-input-label for="gross" value="Бруто износ (цели денари)" />
-                    <x-text-input id="gross" type="number" step="1" min="1" wire:model="gross" class="w-full" />
-                    @error('gross') <span class="text-red-600 text-sm">{{ $message }}</span> @enderror
-                </div>
-                <div>
                     <x-input-label for="paymentTypeCode" value="Начин на плаќање" />
                     <select id="paymentTypeCode" wire:model.live="paymentTypeCode" class="border-gray-300 rounded-md text-sm w-full">
                         @foreach ($paymentTypes as $type)
@@ -102,12 +97,41 @@
                 </div>
             </div>
 
-            <details class="mt-4">
+            <p class="text-sm text-gray-500 mt-4 mb-2">Внесете бруто или нето (цели денари) — другите полиња се пополнуваат сами. Данокот е {{ \App\Support\Ppf\PpfTax::RATE }}%.</p>
+            <div class="grid gap-3 md:grid-cols-5">
+                <div>
+                    <x-input-label for="deductionPercent" value="Одбиток (%)" />
+                    <x-text-input id="deductionPercent" inputmode="decimal" placeholder="0" wire:model.live.debounce.600ms="deductionPercent" class="w-full" />
+                    @error('deductionPercent') <span class="text-red-600 text-sm">{{ $message }}</span> @enderror
+                </div>
+                <div>
+                    <x-input-label for="gross" value="Бруто" />
+                    <x-text-input id="gross" type="number" step="1" min="1" wire:model.live.debounce.600ms="gross" class="w-full" />
+                    @error('gross') <span class="text-red-600 text-sm">{{ $message }}</span> @enderror
+                </div>
+                <div>
+                    <x-input-label for="deductions" value="Одбитоци" />
+                    <x-text-input id="deductions" :value="$breakdown ? number_format($breakdown['deductions'], 0, ',', '.') : ''" class="w-full bg-gray-100" readonly tabindex="-1" />
+                </div>
+                <div>
+                    <x-input-label for="tax" value="Данок" />
+                    <x-text-input id="tax" :value="$breakdown ? number_format($breakdown['tax'], 0, ',', '.') : ''" class="w-full bg-gray-100" readonly tabindex="-1" />
+                </div>
+                <div>
+                    <x-input-label for="net" value="Нето" />
+                    <x-text-input id="net" type="number" step="1" min="1" wire:model.live.debounce.600ms="net" class="w-full" />
+                </div>
+            </div>
+            @if ($advance !== '' || $grossFree !== '')
+                <p class="text-amber-700 text-sm mt-2">„Ослободен износ“ и „Аванс“ не влегуваат во пресметката — проверете ги данокот и нетото рачно.</p>
+            @endif
+
+            <details class="mt-4" wire:ignore.self>
                 <summary class="text-sm text-gray-600 cursor-pointer">Дополнителни полиња (ретко потребни)</summary>
                 <div class="grid gap-3 md:grid-cols-3 mt-3">
                     <div>
                         <x-input-label for="advance" value="Аванс" />
-                        <x-text-input id="advance" type="number" step="1" min="0" wire:model="advance" class="w-full" />
+                        <x-text-input id="advance" type="number" step="1" min="0" wire:model.live.debounce.600ms="advance" class="w-full" />
                         @error('advance') <span class="text-red-600 text-sm">{{ $message }}</span> @enderror
                     </div>
                     <div>
@@ -117,7 +141,7 @@
                     </div>
                     <div>
                         <x-input-label for="grossFree" value="Ослободен износ" />
-                        <x-text-input id="grossFree" type="number" step="1" min="0" wire:model="grossFree" class="w-full" />
+                        <x-text-input id="grossFree" type="number" step="1" min="0" wire:model.live.debounce.600ms="grossFree" class="w-full" />
                         @error('grossFree') <span class="text-red-600 text-sm">{{ $message }}</span> @enderror
                     </div>
                     <div>

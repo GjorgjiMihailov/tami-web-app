@@ -92,6 +92,8 @@
                             <th class="py-1 px-3">Датум на исплата</th>
                             <th class="py-1 px-3">Вид на приход</th>
                             <th class="py-1 px-3 text-right">Бруто (ден.)</th>
+                            <th class="py-1 px-3 text-right">Данок</th>
+                            <th class="py-1 px-3 text-right">Нето</th>
                             <th class="py-1 px-3 w-32"></th>
                         </tr>
                     </thead>
@@ -104,7 +106,10 @@
                                     <span class="font-medium">{{ $payment->type_income_code }}{{ $payment->subtype_income_code ? ' / '.$payment->subtype_income_code : '' }}</span>
                                     <span class="text-gray-500">{{ \App\Support\Ppf\PpfCodes::subtypeName((string) $payment->subtype_income_code) ?? \App\Support\Ppf\PpfCodes::typeName($payment->type_income_code) }}</span>
                                 </td>
+                                @php($tax = \App\Support\Ppf\PpfTax::fromGross($payment->gross_income, (float) $payment->deduction_percent))
                                 <td class="py-1 px-3 text-right">{{ number_format($payment->gross_income, 0, ',', '.') }}</td>
+                                <td class="py-1 px-3 text-right">{{ number_format($tax['tax'], 0, ',', '.') }}</td>
+                                <td class="py-1 px-3 text-right">{{ number_format($tax['net'], 0, ',', '.') }}</td>
                                 <td class="py-1 px-3 text-right">
                                     @can('managePayroll', $company)
                                         <a href="{{ route('ppf-payments.edit', [$company, $payment]) }}" class="text-brand hover:underline">Уреди</a>

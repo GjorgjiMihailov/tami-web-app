@@ -557,4 +557,80 @@ class PpfScreensTest extends TestCase
         $this->actingAs($this->admin)->get(route('ppf-payments.index', $this->company))
             ->assertSee('Исплати на физички лица');
     }
+
+    // --- бруто и нето ---
+
+    private function editForm(PpfPayment $payment): Testable
+    {
+        return Livewire::actingAs($this->admin)->test(PpfPaymentForm::class, ['company' => $this->company, 'payment' => $payment]);
+    }
+
+    public function test_typing_the_gross_fills_in_deductions_tax_and_net(): void
+    {
+        $this->form()
+            ->set('gross', '10000')
+            ->assertSet('net', '9000')
+            ->assertViewHas('breakdown', ['deductions' => 0, 'tax' => 1000, 'net' => 9000])
+            ->set('deductionPercent', '25')
+            ->assertSet('gross', '10000')
+            ->assertSet('net', '9250')
+            ->assertViewHas('breakdown', ['deductions' => 2500, 'tax' => 750, 'net' => 9250]);
+    }
+
+    public function test_typing_the_net_fills_in_the_gross_and_the_net_stays(): void
+    {
+        $this->form()
+            ->set('net', '9000')
+            ->assertSet('gross', '10000')
+            ->set('deductionPercent', '25')
+            ->assertSet('net', '9000')
+            ->assertSet('gross', '9730');
+    }
+
+    public function test_an_unreadable_amount_or_percent_computes_nothing(): void
+    {
+        $this->form()
+            ->set('gross', '10000')
+            ->set('net', 'abc')
+            ->assertSet('gross', '')
+            ->assertViewHas('breakdown', null)
+            ->set('gross', '10000')
+            ->set('deductionPercent', '150')
+            ->assertViewHas('breakdown', null)
+            ->call('save')
+            ->assertHasErrors('deductionPercent');
+    }
+
+    public function test_the_percent_is_saved_and_shown_again(): void
+    {
+        $payment = $this->payment(attributes: ['gross_income' => 10000]);
+
+        $this->editForm($payment)
+            ->assertSet('deductionPercent', '')
+            ->assertSet('net', '9000')
+            ->set('deductionPercent', '12,5')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame(12.5, $payment->fresh()->deduction_percent);
+
+        $this->editForm($payment->fresh())->assertSet('deductionPercent', '12,5')->assertSet('net', '9125');
+    }
+
+    public function test_exempt_amount_and_advance_are_flagged_as_not_calculated(): void
+    {
+        $warning = 'не влегуваат во пресметката';
+
+        $this->form()->set('gross', '10000')->assertDontSee($warning)->set('grossFree', '500')->assertSee($warning);
+        $this->form()->set('advance', '500')->assertSee($warning);
+    }
+
+    public function test_the_list_shows_gross_tax_and_net(): void
+    {
+        $this->payment(attributes: ['gross_income' => 20000, 'deduction_percent' => 25]);
+
+        $this->index()
+            ->assertSeeInOrder(['Бруто', 'Данок', 'Нето'])
+            ->assertSee('20.000')->assertSee('1.500')->assertSee('18.500');
+    }
 }
