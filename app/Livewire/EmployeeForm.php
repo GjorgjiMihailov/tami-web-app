@@ -54,6 +54,8 @@ class EmployeeForm extends Component
 
     public int $priorServiceMonths = 0;
 
+    public bool $seniorityIncluded = false;
+
     public string $address = '';
 
     public string $phone = '';
@@ -114,6 +116,7 @@ class EmployeeForm extends Component
         $this->exemptionCode = (string) $employee->exemption_code;
         $this->weeklyHours = $employee->weekly_hours;
         $this->priorServiceMonths = $employee->prior_service_months;
+        $this->seniorityIncluded = $employee->seniority_included;
         $this->address = (string) $employee->address;
         $this->phone = (string) $employee->phone;
         $this->email = (string) $employee->email;
@@ -217,6 +220,7 @@ class EmployeeForm extends Component
             'exemptionCode' => 'nullable|string|max:16',
             'weeklyHours' => 'required|integer|min:1|max:40',
             'priorServiceMonths' => 'required|integer|min:0|max:720',
+            'seniorityIncluded' => 'boolean',
             'address' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
@@ -251,6 +255,7 @@ class EmployeeForm extends Component
             'exemption_code' => $validated['exemptionCode'] ?: null,
             'weekly_hours' => $validated['weeklyHours'],
             'prior_service_months' => $validated['priorServiceMonths'],
+            'seniority_included' => $validated['seniorityIncluded'],
             'address' => $validated['address'] ?: null,
             'phone' => $validated['phone'] ?: null,
             'email' => $validated['email'] ?: null,

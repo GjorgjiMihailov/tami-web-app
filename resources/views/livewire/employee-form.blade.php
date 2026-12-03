@@ -88,6 +88,10 @@
                     <x-text-input id="priorServiceMonths" type="number" min="0" wire:model="priorServiceMonths" class="w-full" />
                     <p class="text-xs text-gray-400 mt-1">Стаж кај претходни работодавачи, за пресметка на минат труд.</p>
                     @error('priorServiceMonths') <span class="text-red-600 text-sm">{{ $message }}</span> @enderror
+                    <label class="flex items-center gap-2 mt-2 text-sm text-gray-600">
+                        <input type="checkbox" wire:model="seniorityIncluded" class="rounded border-gray-300">
+                        Минат труд е веќе вклучен во платата
+                    </label>
                 </div>
                 <div>
                     <x-input-label for="employedOn" value="Вработен од" />

@@ -469,4 +469,23 @@ class EmployeeFormTest extends TestCase
 
         $this->assertDatabaseHas('employees', ['id' => $employee->id, 'first_name' => 'Изменето']);
     }
+
+    public function test_the_included_bonus_checkbox_is_saved_and_reloaded(): void
+    {
+        $company = Company::factory()->create();
+        $employee = Employee::factory()->for($company)->create();
+        $this->actAsAdmin();
+
+        Livewire::test(EmployeeForm::class, ['company' => $company, 'employee' => $employee])
+            ->assertSet('seniorityIncluded', false)
+            ->assertSee('Минат труд е веќе вклучен во платата')
+            ->set('seniorityIncluded', true)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertTrue($employee->fresh()->seniority_included);
+
+        Livewire::test(EmployeeForm::class, ['company' => $company, 'employee' => $employee->fresh()])
+            ->assertSet('seniorityIncluded', true);
+    }
 }

@@ -139,7 +139,9 @@ class PayrollRunService
                 $result = PayrollRunCalculator::calculate(
                     fullMonthGross: $fullMonthGross,
                     monthHours: $employee->monthFund($run->month_hours),
-                    seniorityYears: $employee->seniorityYearsOn($asOf),
+                    // Вклучен во договорениот износ: не се додава повторно. Годините
+                    // стаж подолу и натаму се запишуваат какви што се.
+                    seniorityYears: $employee->seniority_included ? 0 : $employee->seniorityYearsOn($asOf),
                     inputLines: $inputLines,
                     parameters: $parameters,
                     minBase: $this->minimumBaseFor($coverage, $parameters),

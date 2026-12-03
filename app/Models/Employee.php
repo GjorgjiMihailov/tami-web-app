@@ -18,7 +18,12 @@ class Employee extends Model
         'health_area_code',
         'bank_account', 'insurance_type_code', 'registration_number',
         'employed_on', 'terminated_on', 'movement_code', 'exemption_code',
-        'weekly_hours', 'prior_service_months', 'address', 'phone', 'email',
+        'weekly_hours', 'prior_service_months', 'seniority_included', 'address', 'phone', 'email',
+    ];
+
+    /** Стандардот во базата не го полни свежо создаден модел во меморија. */
+    protected $attributes = [
+        'seniority_included' => false,
     ];
 
     protected function casts(): array
@@ -28,6 +33,7 @@ class Employee extends Model
             'terminated_on' => 'date',
             'weekly_hours' => 'integer',
             'prior_service_months' => 'integer',
+            'seniority_included' => 'boolean',
         ];
     }
 
